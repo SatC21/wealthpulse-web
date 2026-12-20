@@ -2,15 +2,20 @@
 
 import os
 import sqlite3
-import pyodbc
+
+try:
+    import pyodbc
+except ImportError:
+    pyodbc = None
 
 SQL_SERVER = os.getenv("SQL_SERVER", "localhost")
 SQL_DATABASE = os.getenv("SQL_DATABASE", "WealthPulseDB")
 ODBC_DRIVER = os.getenv("ODBC_DRIVER", "ODBC Driver 18 for SQL Server")
 SQLITE_PATH = os.getenv("SQLITE_PATH", "wealthpulse.db")
 
-
-def _get_sqlserver_connection() -> pyodbc.Connection:
+def _get_sqlserver_connection():
+    if pyodbc is None:
+        raise RuntimeError("pyodbc is not installed on this platform")
     conn_str = (
         f"DRIVER={{{ODBC_DRIVER}}};"
         f"SERVER={SQL_SERVER};"
@@ -19,7 +24,6 @@ def _get_sqlserver_connection() -> pyodbc.Connection:
         "TrustServerCertificate=yes;"
     )
     return pyodbc.connect(conn_str, timeout=2)
-
 
 def _init_sqlite() -> sqlite3.Connection:
     """Create and seed local SQLite tables if running in cloud/CI without SQL Server."""

@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+jinja2
+python-multipart
+yfinance
+pytest
+httpx
+flake8
+pyodbc; sys_platform == 'win32'

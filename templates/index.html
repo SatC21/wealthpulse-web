@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block title %}WealthPulse | Dashboard{% endblock %}
+
+{% block content %}
+    <h1>WealthPulse Dashboard</h1>
+    <p class="subtitle">Active Database Engine: <strong>{{ db_engine }}</strong></p>
+
+    <!-- Summary KPI Cards -->
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-label">Total Monthly Expenses</div>
+            <div class="kpi-value">${{ "%.2f"|format(summary.total_expenses) }}</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Average Expense</div>
+            <div class="kpi-value">${{ "%.2f"|format(summary.avg_expense) }}</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Logged Transactions</div>
+            <div class="kpi-value">{{ total_count }}</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Tracked Stocks</div>
+            <div class="kpi-value">{{ stocks|length }}</div>
+        </div>
+    </div>
+
+    <!-- Interactive Add Expense Form Card -->
+    <div class="card">
+        <h2>Log New Expense</h2>
+        <form method="POST" action="/add-expense" class="expense-form">
+            <div class="form-group">
+                <label for="category">Category / Description</label>
+                <input type="text" id="category" name="category" placeholder="e.g., Groceries, AWS Lab, Coffee" required>
+            </div>
+            <div class="form-group">
+                <label for="amount">Amount ($)</label>
+                <input type="number" id="amount" name="amount" step="0.01" min="0.01" placeholder="25.50" required>
+            </div>
+            <div class="form-group">
+                <label for="date">Date</label>
+                <input type="date" id="date" name="date" required>
+            </div>
+            <button type="submit" class="btn-primary">+ Add Expense</button>
+        </form>
+    </div>
+
+    <!-- Visual Spending Breakdown Bars Card (Sub-Task 4.2) -->
+    <div class="card">
+        <h2>Spending Breakdown by Category</h2>
+        {% if summary.categories %}
+            {% for cat in summary.categories %}
+            <div class="breakdown-row">
+                <div class="breakdown-header">
+                    <span>{{ cat.category }}</span>
+                    <span>${{ "%.2f"|format(cat.amount) }} ({{ cat.pct }}%)</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" style="width: {{ cat.pct }}%;"></div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p class="subtitle">No expenses logged yet. Add one above to see your category breakdown.</p>
+        {% endif %}
+    </div>
+
+    <!-- Expenses Card with Category Filter -->
+    <div class="card">
+        <div class="card-header-flex">
+            <h2>
+                Recent Expenses
+                {% if selected_category %}
+                    — Filtered: {{ selected_category }}
+                {% endif %}
+            </h2>
+            <form method="GET" action="/" class="filter-form">
+                <select name="category" onchange="this.form.submit()">
+                    <option value="">All Categories ({{ total_count }})</option>
+                    {% for cat in summary.categories %}
+                    <option value="{{ cat.category }}" {{ "selected" if selected_category == cat.category else "" }}>
+                        {{ cat.category }} (${{ "%.2f"|format(cat.amount) }})
+                    </option>
+                    {% endfor %}
+                </select>
+                {% if selected_category %}
+                    <a href="/" class="btn-secondary">Clear Filter</a>
+                {% endif %}
+            </form>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Category</th>
+                    <th>Amount ($)</th>
+                    <th>Date</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in expenses %}
+                <tr>
+                    <td>#{{ item.id }}</td>
+                    <td>{{ item.category }}</td>
+                    <td>${{ "%.2f"|format(item.amount) }}</td>
+                    <td>{{ item.date }}</td>
+                    <td>
+                        <form method="POST" action="/delete-expense/{{ item.id }}" style="display:inline;">
+                            <button type="submit" class="btn-danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Live Stock Watchlist Card -->
+    <div class="card">
+        <h2>Live Stock Watchlist (Yahoo Finance)</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Ticker</th>
+                    <th>Company</th>
+                    <th>Target / Entry ($)</th>
+                    <th>Live Price ($)</th>
+                    <th>Change vs. Target</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stock in stocks %}
+                <tr>
+                    <td><span class="badge-ticker">{{ stock.ticker }}</span></td>
+                    <td>{{ stock.company }}</td>
+                    <td>${{ "%.2f"|format(stock.target_price) }}</td>
+                    <td><strong>${{ "%.2f"|format(stock.live_price) }}</strong></td>
+                    <td class="{{ 'text-gain' if stock.diff >= 0 else 'text-loss' }}">
+                        {{ "+" if stock.diff >= 0 else "" }}${{ "%.2f"|format(stock.diff) }}
+                        ({{ "+" if stock.pct_change >= 0 else "" }}{{ "%.2f"|format(stock.pct_change) }}%)
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

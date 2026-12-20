@@ -1,0 +1,19 @@
+# Python virtual environments & bytecode
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Testing & linter caches
+.pytest_cache/
+.coverage
+
+# Local environment secrets & SQLite database files
+.env
+*.db
+*.sqlite3
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+.vscode/

@@ -1,5 +1,6 @@
-# main.py — FastAPI + SQL Server/SQLite + Live Stocks + Category Filtering (Sub-Task 4.2)
+# main.py — FastAPI + SQL Server/SQLite + Live Stocks + Maintenance Mode Switch
 
+import os
 from fastapi import FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -13,6 +14,24 @@ app = FastAPI(
     description="Full-stack FastAPI + SQL Server / SQLite web application",
     version="1.0.0",
 )
+
+# Maintenance Mode Gatekeeper — runs BEFORE every incoming route
+@app.middleware("http")
+async def maintenance_mode_gatekeeper(request: Request, call_next):
+    # Keep /health reachable so Render knows the server is still alive
+    if os.getenv("MAINTENANCE_MODE", "").lower() == "true" and request.url.path != "/health":
+        return HTMLResponse(
+            status_code=503,
+            content="""
+            <html>
+                <body style="font-family: Arial, sans-serif; text-align: center; margin-top: 100px;">
+                    <h1>WealthPulse is Under Scheduled Maintenance</h1>
+                    <p>We are upgrading our database. Please check back in 10 minutes.</p>
+                </body>
+            </html>
+            """,
+        )
+    return await call_next(request)
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
